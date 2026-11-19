@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      RAILS_ENV: test
+      BUNDLE_FROZEN: "true"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - run: npm ci
+      - run: bin/rails db:prepare
+      - run: SKIP_YARN_INSTALL=1 bin/rails assets:precompile
+      - name: RSpec
+        run: bundle exec rspec
+      - name: Cucumber
+        run: bundle exec cucumber
+      - name: Accessibility
+        run: bundle exec cucumber --profile a11y
+      - name: Coverage and browser artifacts
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-reports
+          path: |
+            coverage/
+            tmp/cucumber/
+            tmp/capybara/
+          if-no-files-found: ignore

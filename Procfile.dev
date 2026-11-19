@@ -1,0 +1,3 @@
+web: bin/rails server -b 0.0.0.0 -p $PORT
+js: env NODE_ENV=development npm run build -- --watch
+css: npm run watch:css
