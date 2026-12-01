@@ -12,28 +12,48 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       RAILS_ENV: test
       BUNDLE_FROZEN: "true"
+
     steps:
       - uses: actions/checkout@v5
+
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
           cache: npm
+
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+
       - run: npm ci
       - run: bin/rails db:prepare
       - run: SKIP_YARN_INSTALL=1 bin/rails assets:precompile
+
       - name: RSpec
         run: bundle exec rspec
+
+      # Temporary pin for Capybara 3.40.0's session reset with Chrome 158.
+      - name: Set up Chrome for browser tests
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: '157'
+          install-chromedriver: true
+
       - name: Cucumber
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
         run: bundle exec cucumber
+
       - name: Accessibility
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
         run: bundle exec cucumber --profile a11y
+
       - name: Coverage and browser artifacts
         if: always()
         uses: actions/upload-artifact@v5
